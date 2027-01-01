@@ -2,10 +2,44 @@ import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 
+let LANG = 'en'                                 // set by the app, so error messages can follow the chosen language
+const ERRORS_TA = {
+  'The model is not responding.': 'மாதிரி பதிலளிக்கவில்லை. அது இயங்குகிறதா என்று பாருங்கள்.',
+  'Something went wrong': 'ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயலுங்கள்.',
+  'Not enough text for a quiz': 'வினாடி வினாவுக்குப் போதுமான எழுத்து இந்தத் தலைப்பில் இல்லை.',
+  'Please choose a PDF file': 'ஒரு PDF கோப்பைத் தேர்ந்தெடுங்கள்.',
+  'This subject already exists': 'இந்தப் பாடப்பிரிவு ஏற்கனவே உள்ளது.',
+  'Type a question': 'ஒரு கேள்வியை எழுதுங்கள்.',
+  'Type a subject name': 'பாடப்பிரிவின் பெயரை எழுதுங்கள்.',
+  'Unknown subject': 'இந்தப் பாடப்பிரிவு தெரியவில்லை.',
+  'Write or say an answer first': 'முதலில் பதிலை எழுதுங்கள் அல்லது சொல்லுங்கள்.',
+  'Document not found': 'புத்தகம் கிடைக்கவில்லை.',
+  'Topic not found': 'தலைப்பு கிடைக்கவில்லை.',
+  'No such kural': 'அந்தக் குறள் இல்லை.',
+  'PDF is larger than 60 MB': 'PDF 60 MB ஐ விடப் பெரியது.',
+  'Recording too large': 'பதிவு மிகவும் நீளமாக உள்ளது.',
+  'Could not make a quiz': 'வினாடி வினா உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
+  'Could not make questions': 'கேள்விகளை உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
+  'Could not mark this answer': 'இந்தப் பதிலை மதிப்பிட முடியவில்லை. மீண்டும் முயலுங்கள்.',
+  'Could not write the meaning': 'பொருளை எழுத முடியவில்லை.',
+  'Voice model not installed': 'குரல் மாதிரி நிறுவப்படவில்லை. இணையத்துடன் setup.bat ஐ மீண்டும் இயக்குங்கள்.',
+  'Voice packages not installed': 'குரல் தொகுப்புகள் நிறுவப்படவில்லை. setup.bat ஐ மீண்டும் இயக்குங்கள்.',
+}
+const say = m => (LANG === 'ta' && ERRORS_TA[m]) || m
 const api = async (url, options) => {
   const r = await fetch(url, options)
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Something went wrong')
+  if (!r.ok) throw new Error(say((await r.json().catch(() => ({}))).detail || 'Something went wrong'))
   return r
+}
+// Topic names arrive a few at a time (translating them takes the model a while); onPartial shows each batch.
+async function fetchTitles(doc, lang, onPartial, alive) {
+  for (let i = 0; i < 40 && alive(); i++) {
+    const r = await api(`/api/documents/${doc}/titles?lang=${lang}`, { method: 'POST' })
+    const list = await r.json()
+    if (!alive()) return
+    onPartial(list)
+    if (r.headers.get('X-Done') !== '0') return
+  }
 }
 
 const WORDS = {
@@ -17,8 +51,8 @@ const MORE = {
   ta: { subjects: 'பாடப்பிரிவுகள்', quizzes: 'வினாடி வினாக்கள்', s_maths: 'கணிதம்', s_science: 'அறிவியல்', s_social: 'சமூக அறிவியல்', s_tamil: 'தமிழ்', s_english: 'ஆங்கிலம்', s_computer: 'கணினி', s_other: 'மற்றவை', subjectAuto: 'பாடப்பிரிவைத் தானாகக் கண்டறி', subjectOf: 'பாடப்பிரிவு', simpler: 'எளிமையாக', detailed: 'விரிவாக', explain: 'விளக்கம்', topic: 'தலைப்பு', book: 'புத்தகம்', kind: 'கேள்வி வகை', mcq: 'பல்தேர்வு', written: 'எழுத்து அல்லது பேச்சுப் பதில்கள்', begin: 'தொடங்கு', yourAnswer: 'உங்கள் பதில்', check: 'என் பதிலைச் சரிபார்', checking: 'சரிபார்க்கிறேன்…', full: 'சரி', partly: 'பகுதி சரி', notYet: 'இன்னும் இல்லை', ideal: 'புத்தகம் சொல்வது', reviseTitle: 'மீண்டும் படிக்க வேண்டிய தலைப்புகள்', reviseNone: 'ஒரு வினாடி வினா எழுதுங்கள்; மேலும் பயிற்சி தேவைப்படும் தலைப்புகள் இங்கே தெரியும்.', revise: 'மீண்டும் படி', sayAnswer: 'பதிலைச் சொல்லுங்கள்', noOption: 'எந்த விருப்பம் என்று புரியவில்லை. A, B அல்லது C என்று சொல்லுங்கள்.', helper: 'கேளுங்கள் அல்லது கட்டளை இடுங்கள்', helperHint: 'முயலுங்கள்: "நூலகத்தைத் திற", "இருள் முறை", "பாடம் 3", "கணிதம்", அல்லது புத்தகத்தில் இருந்து எந்தக் கேள்வியும் கேளுங்கள்.', go: 'செல்', opening: 'திறக்கிறேன்:', noBook: 'முதலில் ஒரு புத்தகத்தைப் பதிவேற்றுங்கள்.', close: 'மூடு', total: 'மொத்தம்', noSubject: 'இந்தப் பாடப்பிரிவில் இன்னும் புத்தகங்கள் இல்லை.', openQuiz: 'வினாடி வினா', quizEmpty: 'வினாடி வினா எழுத நூலகத்தில் ஒரு புத்தகத்தைப் பதிவேற்றுங்கள்.', made: 'கேள்விகள் தயாராகின்றன… ஒரு நிமிடம் ஆகலாம்.', done: 'முடிந்தது. எதை மீண்டும் படிக்க வேண்டும் என்று பார்க்க உங்கள் பதில்கள் இங்கே சேமிக்கப்பட்டுள்ளன.', tryTyping: 'பதிலைத் தட்டச்சும் செய்யலாம்.', modeSet: 'நிற முறை மாற்றப்பட்டது.', sizeSet: 'எழுத்து பெரிதாக்கப்பட்டது.' },
 }
 const MORE2 = {
-  en: { kuralTitle: 'Thirukkural of the day', kuralIn: 'In English', kuralMeaningEn: 'Meaning', kuralMeaningTa: 'பொருள் (Tamil meaning)', kuralWriting: 'Writing the Tamil meaning…', kuralNoTa: 'The Tamil meaning is written by the model. Start the model and open this again.', kuralChapter: 'Chapter', kuralOpen: 'Thirukkural of the day', onlineNote: 'Online demo: the text of uploaded books is sent to Google to be explained by Gemma. Please upload only public study material, nothing personal. The laptop version works fully offline.', hello: 'Welcome back', visited: 'topics visited', translatingPoints: 'Translating key points…', completed: 'Completed lessons', completedNone: 'Finish a lesson and answer its quiz with every question right, and it will move here.', recall: 'Recall quiz (5 questions)', recallTitle: 'Recall: do you still remember this?', reviewLesson: 'Review lesson', completedMsg: 'Lesson completed! You can find it in Completed lessons.', addSubject: 'Add subject', newSubject: 'Name of the new subject', add: 'Add', removeSubject: 'Remove this subject? Its books move to Other.', menu: 'Menu', newOption: '+ Add new subject…', helperTitle: 'Ask or tell KALVI', tapMic: 'Tap the mic and speak', tryThese: 'Try saying', ex1: 'Take me to the quiz page', ex2: 'Dark mode', ex3: 'Open lesson 2', ex4: 'What is a topic about?', hide: 'Hide menu', show: 'Show menu', scored: 'Score', lessonsDone: 'lessons completed', closeHelper: 'Close' },
-  ta: { kuralTitle: 'இன்றைய திருக்குறள்', kuralIn: 'ஆங்கிலத்தில்', kuralMeaningEn: 'Meaning (English)', kuralMeaningTa: 'பொருள்', kuralWriting: 'தமிழ்ப் பொருளை எழுதுகிறது…', kuralNoTa: 'தமிழ்ப் பொருளை மாதிரி எழுதுகிறது. மாதிரியை இயக்கிவிட்டு மீண்டும் திறக்கவும்.', kuralChapter: 'அதிகாரம்', kuralOpen: 'இன்றைய திருக்குறள்', onlineNote: 'இணையச் சோதனை: பதிவேற்றிய புத்தகங்களின் எழுத்து விளக்கத்துக்காக Google க்கு அனுப்பப்படும். பொதுவான பாடப் புத்தகங்களை மட்டும் பதிவேற்றுங்கள்; தனிப்பட்ட எதுவும் வேண்டாம். மடிக்கணினிப் பதிப்பு முழுவதும் இணையம் இல்லாமல் இயங்கும்.', hello: 'மீண்டும் வருக', visited: 'தலைப்புகள் பார்த்தாகிவிட்டது', translatingPoints: 'முக்கியக் குறிப்புகளை மொழிபெயர்க்கிறது…', completed: 'முடித்த பாடங்கள்', completedNone: 'ஒரு பாடத்தைப் படித்து, அதன் வினாடி வினாவில் எல்லாக் கேள்விகளுக்கும் சரியாகப் பதிலளித்தால் அது இங்கே வரும்.', recall: 'நினைவுச் சோதனை (5 கேள்விகள்)', recallTitle: 'நினைவுச் சோதனை: இன்னும் நினைவிருக்கிறதா?', reviewLesson: 'பாடத்தை மீண்டும் பார்', completedMsg: 'பாடம் முடிந்தது! முடித்த பாடங்கள் பக்கத்தில் காணலாம்.', addSubject: 'பாடப்பிரிவைச் சேர்', newSubject: 'புதிய பாடப்பிரிவின் பெயர்', add: 'சேர்', removeSubject: 'இந்தப் பாடப்பிரிவை நீக்கவா? அதன் புத்தகங்கள் "மற்றவை"க்குச் செல்லும்.', menu: 'பட்டி', newOption: '+ புதிய பாடப்பிரிவைச் சேர்…', helperTitle: 'KALVI இடம் கேளுங்கள்', tapMic: 'மைக்கை அழுத்திப் பேசுங்கள்', tryThese: 'சொல்லிப் பாருங்கள்', ex1: 'வினாடி வினா பக்கத்திற்குப் போ', ex2: 'இருள் முறை', ex3: 'பாடம் 2 ஐத் திற', ex4: 'இந்தத் தலைப்பு எதைப் பற்றியது?', hide: 'பட்டியை மறை', show: 'பட்டியைக் காட்டு', scored: 'மதிப்பெண்', lessonsDone: 'பாடங்கள் முடிந்தன', closeHelper: 'மூடு' },
+  en: { c_teal: 'Teal', c_indigo: 'Indigo', c_rose: 'Rose', c_amber: 'Amber', kuralTitle: 'Thirukkural of the day', kuralIn: 'In English', kuralMeaningEn: 'Meaning', kuralMeaningTa: 'பொருள் (Tamil meaning)', kuralWriting: 'Writing the Tamil meaning…', kuralNoTa: 'The Tamil meaning is written by the model. Start the model and open this again.', kuralChapter: 'Chapter', kuralOpen: 'Thirukkural of the day', onlineNote: 'Online demo: the text of uploaded books is sent to Google to be explained by Gemma. Please upload only public study material, nothing personal. The laptop version works fully offline.', hello: 'Welcome back', visited: 'topics visited', translatingPoints: 'Translating key points…', completed: 'Completed lessons', completedNone: 'Finish a lesson and answer its quiz with every question right, and it will move here.', recall: 'Recall quiz (5 questions)', recallTitle: 'Recall: do you still remember this?', reviewLesson: 'Review lesson', completedMsg: 'Lesson completed! You can find it in Completed lessons.', addSubject: 'Add subject', newSubject: 'Name of the new subject', add: 'Add', removeSubject: 'Remove this subject? Its books move to Other.', menu: 'Menu', newOption: '+ Add new subject…', helperTitle: 'Ask or tell KALVI', tapMic: 'Tap the mic and speak', tryThese: 'Try saying', ex1: 'Take me to the quiz page', ex2: 'Dark mode', ex3: 'Open lesson 2', ex4: 'What is a topic about?', hide: 'Hide menu', show: 'Show menu', scored: 'Score', lessonsDone: 'lessons completed', closeHelper: 'Close' },
+  ta: { c_teal: 'பச்சை-நீலம்', c_indigo: 'அடர் நீலம்', c_rose: 'ரோஜா', c_amber: 'அம்பர்', kuralTitle: 'இன்றைய திருக்குறள்', kuralIn: 'ஆங்கிலத்தில்', kuralMeaningEn: 'Meaning (English)', kuralMeaningTa: 'பொருள்', kuralWriting: 'தமிழ்ப் பொருளை எழுதுகிறது…', kuralNoTa: 'தமிழ்ப் பொருளை மாதிரி எழுதுகிறது. மாதிரியை இயக்கிவிட்டு மீண்டும் திறக்கவும்.', kuralChapter: 'அதிகாரம்', kuralOpen: 'இன்றைய திருக்குறள்', onlineNote: 'இணையச் சோதனை: பதிவேற்றிய புத்தகங்களின் எழுத்து விளக்கத்துக்காக Google க்கு அனுப்பப்படும். பொதுவான பாடப் புத்தகங்களை மட்டும் பதிவேற்றுங்கள்; தனிப்பட்ட எதுவும் வேண்டாம். மடிக்கணினிப் பதிப்பு முழுவதும் இணையம் இல்லாமல் இயங்கும்.', hello: 'மீண்டும் வருக', visited: 'தலைப்புகள் பார்த்தாகிவிட்டது', translatingPoints: 'முக்கியக் குறிப்புகளை மொழிபெயர்க்கிறது…', completed: 'முடித்த பாடங்கள்', completedNone: 'ஒரு பாடத்தைப் படித்து, அதன் வினாடி வினாவில் எல்லாக் கேள்விகளுக்கும் சரியாகப் பதிலளித்தால் அது இங்கே வரும்.', recall: 'நினைவுச் சோதனை (5 கேள்விகள்)', recallTitle: 'நினைவுச் சோதனை: இன்னும் நினைவிருக்கிறதா?', reviewLesson: 'பாடத்தை மீண்டும் பார்', completedMsg: 'பாடம் முடிந்தது! முடித்த பாடங்கள் பக்கத்தில் காணலாம்.', addSubject: 'பாடப்பிரிவைச் சேர்', newSubject: 'புதிய பாடப்பிரிவின் பெயர்', add: 'சேர்', removeSubject: 'இந்தப் பாடப்பிரிவை நீக்கவா? அதன் புத்தகங்கள் "மற்றவை"க்குச் செல்லும்.', menu: 'பட்டி', newOption: '+ புதிய பாடப்பிரிவைச் சேர்…', helperTitle: 'KALVI இடம் கேளுங்கள்', tapMic: 'மைக்கை அழுத்திப் பேசுங்கள்', tryThese: 'சொல்லிப் பாருங்கள்', ex1: 'வினாடி வினா பக்கத்திற்குப் போ', ex2: 'இருள் முறை', ex3: 'பாடம் 2 ஐத் திற', ex4: 'இந்தத் தலைப்பு எதைப் பற்றியது?', hide: 'பட்டியை மறை', show: 'பட்டியைக் காட்டு', scored: 'மதிப்பெண்', lessonsDone: 'பாடங்கள் முடிந்தன', closeHelper: 'மூடு' },
 }
 Object.assign(WORDS.en, MORE.en, MORE2.en); Object.assign(WORDS.ta, MORE.ta, MORE2.ta)
 const ICONS = {
@@ -405,8 +439,8 @@ function Book({ doc, name, lang, t, voice, jump, clearJump }) {
         const list = await (await api(`/api/documents/${doc}/roadmap`)).json()
         if (!live) return
         setTopics(list)
-        const tr = await (await api(`/api/documents/${doc}/titles?lang=${lang}`, { method: 'POST' })).json()
-        if (live) setNames(tr)
+        let first = true
+        await fetchTitles(doc, lang, tr => { setNames(tr); if (first) { first = false; setReady(true) } }, () => live)
       } catch { /* the original names stay */ }
       if (live) setReady(true)
     })()
@@ -522,8 +556,7 @@ function useTopics(doc, lang) {
       try {
         const topics = await (await api(`/api/documents/${doc}/roadmap`)).json()
         if (live) setList(topics.map(x => x.title))
-        const names = await (await api(`/api/documents/${doc}/titles?lang=${lang}`, { method: 'POST' })).json()
-        if (live && Array.isArray(names)) setList(topics.map((x, i) => names[i] || x.title))
+        await fetchTitles(doc, lang, names => { if (Array.isArray(names)) setList(topics.map((x, i) => names[i] || x.title)) }, () => live)
       } catch { /* original names stay */ }
     })()
     return () => { live = false }
@@ -975,7 +1008,7 @@ function Settings({ t, lang, setLang, mode, setMode, accent, setAccent, size, se
         <div className={row}><h2 className="font-semibold">{t.color}</h2>
           <div role="radiogroup" aria-label={t.color} className="flex gap-3">
             {Object.entries(ACCENTS).map(([k, c]) => (
-              <button key={k} role="radio" aria-checked={accent === k} aria-label={k} onClick={() => setAccent(k)}
+              <button key={k} role="radio" aria-checked={accent === k} aria-label={t['c_' + k]} title={t['c_' + k]} onClick={() => setAccent(k)}
                 style={{ background: c }} className={`size-10 rounded-full ${accent === k ? 'ring-4 ring-ink ring-offset-2 ring-offset-surface' : ''}`} />
             ))}
           </div></div>
@@ -1021,6 +1054,7 @@ function App() {
   const [version, setVersion] = useState('')
   const [online, setOnline] = useState(false)
   const t = WORDS[lang || 'en']
+  LANG = lang || 'en'
   const remember = (key, set) => v => { store.set(key, v); set(v) }
   const setLang = remember('kalvi-lang', setLangState), setMode = remember('kalvi-mode', setModeState)
   const setAccent = remember('kalvi-accent', setAccentState), setSize = remember('kalvi-size', setSizeState), setSpeed = remember('kalvi-speed', setSpeedState)
@@ -1151,7 +1185,7 @@ function App() {
           <span aria-hidden className={`grad flex size-9 shrink-0 items-center justify-center rounded-xl font-semibold shadow-md ${collapsed ? 'md:hidden' : ''}`}>க</span>
           <p className={`whitespace-nowrap text-xl font-semibold tracking-tight ${collapsed ? 'md:hidden' : ''}`}>KALVI <span className="text-base text-accent">கல்வி</span></p>
         </div>
-        <nav aria-label="Main" className={`${menu ? 'slide-down flex' : 'hidden'} flex-col gap-1 p-2 md:flex md:p-3`}>
+        <nav aria-label={t.menu} className={`${menu ? 'slide-down flex' : 'hidden'} flex-col gap-1 p-2 md:flex md:p-3`}>
           {nav.map(([id, icon, label]) => (
             <button key={id} onClick={() => { setPage(id); setMenu(false) }} aria-current={page === id ? 'page' : undefined} title={label}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-left leading-tight font-semibold transition hover:translate-x-0.5 ${page === id ? 'grad shadow-md' : 'text-muted hover:bg-soft hover:text-ink'}`}>

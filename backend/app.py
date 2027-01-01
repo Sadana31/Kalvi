@@ -1,12 +1,13 @@
 """KALVI: offline Tamil-English tutor. Everything runs on this computer."""
-import json, math, os, random, re, sys, threading, uuid
+import json
+import re, math, os, random, re, sys, threading, uuid
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
 import httpx, pymupdf
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -50,7 +51,7 @@ def valid_subject(name):
     return name in SUBJECTS or name in custom_subjects()
 
 
-VERSION = "v14 30-Dec"
+VERSION = "v15b 01-Jan"
 app = FastAPI(title="KALVI")
 
 
@@ -655,30 +656,43 @@ def llm_once(system, user, max_tokens):
 
 @app.post("/api/documents/{doc_id}/titles")
 def titles(doc_id: str, lang: str = "en"):
-    """Topic names in the student's language, translated once and then remembered."""
+    """Topic names in the student's language. Eight are translated per call and remembered, so the page can
+    show names as they arrive (the X-Done header says when every name is ready)."""
     doc = load(doc_id)
     lang = "ta" if lang == "ta" else "en"
-    original = [t["title"] for t in topics(doc)] + [c["title"] for c in doc.get("chapters", [])]
+    chapter_names = [c["title"] for c in doc.get("chapters", [])]
+    original = [t["title"] for t in topics(doc)] + chapter_names
     share = tamil_share(" ".join(original))
     if not original or (lang == "ta" and share > .5) or (lang == "en" and share < .15):
-        return original
-    name = f"v5titles-{lang}"
-    if name in doc.get("cache", {}):
-        return doc["cache"][name]
+        return JSONResponse(original, headers={"X-Done": "1"})
+    name = f"v6titles-{lang}"
+    memo = dict(doc.get("cache", {}).get(name, {}))
+    wanted = [h for h in dict.fromkeys(chapter_names + original) if h not in memo and h not in memo.get("__failed__", [])]
     target = "Tamil" if lang == "ta" else "English"
-    try:
-        text = llm_once(f"Translate each numbered heading into {target}. Keep the numbering, one heading per line. "
-                        "Keep technical names such as YOLO or CLAHE unchanged. Reply with the list only.",
-                        "\n".join(f"{i + 1}. {t}" for i, t in enumerate(original)), 60 * len(original) + 100)
-    except httpx.HTTPError:
-        raise HTTPException(503, "The model is not responding.")
-    found = {int(m.group(1)): m.group(2).strip() for m in re.finditer(r"^\s*(\d+)[.)]\s*(.+)$", text, re.M)}
-    result = [found.get(i + 1) or original[i] for i in range(len(original))]
-    if all(found.get(i + 1) for i in range(len(original))):          # keep only complete answers
+    batch = wanted[:8]
+    if batch:
+        try:
+            text = llm_once(f"Translate each numbered heading into {target}"
+                            + (" (write it in Tamil script, even names of people and places)" if lang == "ta" else "")
+                            + ". Keep the numbering, one heading per line. Keep technical names such as YOLO or CLAHE unchanged. "
+                            "Reply with the list only.",
+                            "\n".join(f"{i + 1}. {h}" for i, h in enumerate(batch)), 130 * len(batch) + 100)
+        except httpx.HTTPError:
+            raise HTTPException(503, "The model is not responding.")
+        found = {int(m.group(1)): m.group(2).strip(" *_") for m in re.finditer(r"^\s*(\d+)[.)]\s*(.+)$", text, re.M)}
+        failed = list(memo.get("__failed__", []))
+        for i, h in enumerate(batch):
+            got = found.get(i + 1)
+            if got and (lang != "ta" or TAMIL.search(got)):
+                memo[h] = got
+            else:
+                failed.append(h)                      # leave in the original language rather than retry forever
+        memo["__failed__"] = failed
         fresh = load(doc_id)
-        fresh.setdefault("cache", {})[name] = result
+        fresh.setdefault("cache", {})[name] = memo
         (DATA / f"{doc_id}.json").write_text(json.dumps(fresh, ensure_ascii=False), encoding="utf-8")
-    return result
+    done = len(wanted) <= 8
+    return JSONResponse([memo.get(h, h) for h in original], headers={"X-Done": "1" if done else "0"})
 
 
 @app.get("/api/documents/{doc_id}/roadmap")
@@ -697,7 +711,28 @@ def summary(doc_id: str, lang: str = "en"):
     else:
         system = "Using only the topic names above, say in 3 short sentences what this book covers."
         user = "Topic names:\n" + "\n".join(f"- {n}" for n in dict.fromkeys(t.get("chapter_title") or t["title"] for t in all_topics))[:2500]
-    return cached(doc_id, "summary", "ta" if lang == "ta" else "en", system, user, 300)
+    lang = "ta" if lang == "ta" else "en"
+    name = f"v9summary-{lang}"
+    if name not in doc.get("cache", {}):
+        rule = (" Write ONLY the summary itself, in Tamil script only. No introduction, no English, no transliteration, no notes, no labels."
+                if lang == "ta" else " Write ONLY the summary itself. No introduction, no notes, no labels.")
+        text = llm_once(system + rule, user, 400)
+        keep = []
+        for line in text.splitlines():
+            l = line.strip()
+            if not l or re.match(r"(?i)^(here|note|transliteration|summary|சுருக்கம்)\b.*[:：]\s*$", l) or re.match(r"(?i)^(note|transliteration)\b", l):
+                continue
+            if lang == "ta" and tamil_share(l) < .5:
+                continue
+            keep.append(l)
+        text = " ".join(keep).strip()
+        if not text or (lang == "ta" and tamil_share(text) < .5):
+            raise HTTPException(502, "The model did not return a usable summary. Please try again.")
+        fresh = load(doc_id); fresh.setdefault("cache", {})[name] = text
+        (DATA / f"{doc_id}.json").write_text(json.dumps(fresh, ensure_ascii=False), encoding="utf-8")
+    else:
+        text = doc["cache"][name]
+    return StreamingResponse(iter([json.dumps({"text": text}, ensure_ascii=False) + "\n"]), media_type="application/x-ndjson")
 
 
 def parse_quiz(text):

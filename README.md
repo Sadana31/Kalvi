@@ -15,7 +15,7 @@ English, uploads a textbook, and gets a roadmap of topics, simple lessons, quizz
 The whole thing runs on one ordinary laptop **with no internet**, so a girl in a village with no data connection can
 still study.
 
-Built for AnitaB.org India, Problem Statement 2: Accessible Learning.
+Problem Statement 2: Accessible Learning.
 
 ---
 
