@@ -6,7 +6,7 @@
 
 *Turn any school textbook PDF into a personal tutor for a rural schoolgirl, on one ordinary laptop.*
 
-**Sadana · Problem Statement 2: Accessible Learning**
+**AnitaB.org India · Problem Statement 2: Accessible Learning**
 
 </div>
 
@@ -188,7 +188,7 @@ Everything runs on **one laptop, fully offline**. One laptop in a school, librar
 
 ### 🤔 Why Gemma 3 4B?
 
-We ran the same lessons through **Gemma 3 4B** and a **Tamil-specific 2B model** (`compare.bat` does this on your own books).
+We ran the same lessons through **Gemma 3 4B** and a **Tamil-specific 2B model**.
 
 - Gemma was **more accurate in English** and its **Tamil was readable**.
 - The 2B model often copied text back or produced nonsense.
@@ -307,12 +307,6 @@ No student data is collected. No datasets are used to train anything.
 
 <br>
 
-### 🌐 The optional online demo
-
-The laptop version is the real product. For a public link, `deploy-online.bat` publishes a free Hugging Face Space that asks Google's hosted Gemma instead of a local model. In that demo, **book text is sent to Google**, so the page warns users to upload only public study material.
-
-<br>
-
 ---
 
 <br>
@@ -334,7 +328,7 @@ The laptop version is the real product. For a public link, `deploy-online.bat` p
 | Direction | What it needs |
 |---|---|
 | **More schools** | Copy the folder. No servers and no per-student cost. |
-| **Class use** | A school PC with a GPU or a small local server gives faster answers and a bigger model for the whole class. `start-phone.bat` already serves phones on the same Wi-Fi. |
+| **Class use** | A school PC with a GPU or a small local server gives faster answers and a bigger model for the whole class. |
 | **More languages** | The pipeline is language-neutral. A new Indian language needs a model that handles it, OCR data, a speech model and a word list for the labels. |
 | **Teacher dashboard** | Show class-wide weak topics from the existing quiz scores. |
 | **Better Tamil** | A KALVI-specific adapter trained on lesson and quiz examples. |
@@ -390,22 +384,6 @@ In KALVI, **Settings → Voices on this computer** shows which voices were found
 
 <br>
 
-### 📱 Try it on a phone
-
-`start-phone.bat` serves the same site to phones on your Wi-Fi. Open `http://<laptop IP>:8000` (the IP is printed in the window). Reading, quizzes and Listen work. Chrome blocks the microphone on plain http, so for voice input open `chrome://flags`, search *"Insecure origins treated as secure"*, add the address, enable it and restart Chrome. The model still runs on the laptop.
-
-<br>
-
-### ☁️ Online demo (optional)
-
-1. Create a Hugging Face token with **Write** access and a Google AI Studio API key.
-2. Double-click **`deploy-online.bat`** and answer the three questions.
-3. After about 5 minutes the Space is live. Voice input is off online.
-
-Environment variables the server understands: `KALVI_API_KEY` (turns online mode on), `KALVI_API_URL`, `KALVI_API_MODEL` (default `gemma-3-27b-it`), `KALVI_LLM_PORT` (default `8089`).
-
-<br>
-
 ---
 
 <br>
@@ -418,16 +396,11 @@ Environment variables the server understands: `KALVI_API_KEY` (turns online mode
 |---|---|
 | `setup.bat` | One-time install of packages and models |
 | `start.bat` | Run KALVI on this laptop, fully offline |
-| `start-phone.bat` | Same, but reachable from phones on the same Wi-Fi |
-| `deploy-online.bat`, `deploy_online.py` | Publish an online demo to Hugging Face Spaces |
-| `switch-model.bat` | Switch between Gemma 3 4B and the Tamil 2B model |
-| `compare.bat`, `compare.py` | Run the same lessons through every model and write `compare-report.txt` |
 | `backend/app.py` | The server: reading, topics, search, lessons, quizzes, Thirukkural |
 | `backend/voice.py` | Speech to text |
 | `backend/kural.json` | The 1330 kurals |
 | `web/src/` | The website source (React). `web/dist/` is the built site, so **Node.js is only needed if you edit the source** |
 | `tessdata/` | OCR language data (English and Tamil) |
-| `Dockerfile` | Used by the online demo |
 
 <br>
 
