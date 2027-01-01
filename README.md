@@ -1,222 +1,489 @@
----
-title: KALVI
-emoji: 📚
-colorFrom: teal
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
----
+<div align="center">
 
-# KALVI கல்வி: a bilingual Tamil-English AI learning companion that works offline
+# 📚 KALVI · கல்வி
 
-KALVI turns any school PDF into a personal tutor for a student in Classes 6 to 10. The student picks Tamil or
-English, uploads a textbook, and gets a roadmap of topics, simple lessons, quizzes, and spoken questions and answers.
-The whole thing runs on one ordinary laptop **with no internet**, so a girl in a village with no data connection can
-still study.
+### A bilingual Tamil-English AI learning companion that works with **no internet**
 
-Problem Statement 2: Accessible Learning.
+*Turn any school textbook PDF into a personal tutor for a rural schoolgirl, on one ordinary laptop.*
+
+**Sadana · Problem Statement 2: Accessible Learning**
+
+</div>
 
 ---
 
-## 1. The problem
+<br>
 
-Many rural schoolgirls in Tamil Nadu study from printed books in English-medium or mixed material, have little
-internet, and often no one at home who can explain a difficult page. Girls whose schooling was interrupted fall
-behind quickly and have no way to catch up on their own.
+## 📑 Contents
 
-**Learner group:** rural schoolgirls, Classes 6 to 10, including girls returning after a break in education.
-**Barriers addressed:** language (English text, Tamil-speaking learner), no internet, no tutor, low reading
-confidence.
+1. [Solution overview and key features](#1--solution-overview-and-key-features)
+2. [Technology stack and system architecture](#2--technology-stack-and-system-architecture)
+3. [GenAI models and components used](#3--genai-models-and-components-used)
+4. [Data sources and processing approach](#4--data-sources-and-processing-approach)
+5. [Security, privacy and responsible AI](#5--security-privacy-and-responsible-ai)
+6. [Scalability and real-world application](#6--scalability-and-real-world-application)
+7. [Install and run](#7--install-and-run)
+8. [Repository map](#8--repository-map)
+9. [Known limits (honest list)](#9--known-limits-honest-list)
+10. [Troubleshooting](#10--troubleshooting)
+11. [Credits](#11--credits)
 
-## 2. What KALVI does
+<br>
 
-| Feature | What the student sees |
-| --- | --- |
-| Language choice | At the start: Tamil or English. Can be changed any time in Settings. |
-| Upload a PDF | Any textbook, including scanned or picture-only PDFs (read with OCR in Tamil and English). |
-| Roadmap | The book becomes a clickable learning path of topics. In Tamil mode, English topic names are translated. |
-| Lessons | Click a topic: a short lesson with "In one line", key ideas, an everyday example and "Remember". Buttons for Simpler / Normal / More detail. |
-| Key points from the book | Whole sentences quoted from the book itself (translated to Tamil in Tamil mode), so students can check the lesson against the source. |
-| Ask a doubt | Type or speak a question. KALVI answers only from the uploaded book and shows the pages it used. |
-| Quizzes | Multiple-choice (3 questions) or written/spoken answers that are marked against the book, with the reason for any wrong answer. |
-| Subjects | Books are grouped by subject (Maths, Science, Social Science, Tamil, English, Computer, Other) and students can add their own subjects. |
-| Revision | The Quizzes page lists topics scored below 60% so the student knows what to revisit. |
-| Completed lessons | A lesson moves here once it was opened and its quiz was answered fully correct. Each has a fresh 5-question recall quiz. |
-| Voice | Speak questions and quiz answers (offline speech recognition). Listen buttons read lessons, answers and questions aloud. |
-| The "?" assistant | Say or type "take me to the quiz page", "open lesson 3", "dark mode", or ask any question about the book. |
-| Thirukkural of the day | The Valluvar button (top right) shows one kural a day with the Tamil couplet, English translation and meaning in English and Tamil. |
-| Comfort | Light, dark or system mode, four colour themes, text size, speech speed, collapsible sidebar. |
+---
 
-## 3. How it works (architecture)
+<br>
+
+## 1 · Solution overview and key features
+
+<br>
+
+### 🌱 The problem
+
+Many rural schoolgirls in Tamil Nadu study from printed books, often in English or mixed-language material. They have:
+
+- 📵 little or no internet
+- 👩‍🏫 nobody at home who can explain a hard page
+- 📉 a risk of falling behind fast, especially after an **interrupted education**
+
+<br>
+
+### 💡 Our answer
+
+**KALVI** takes the book a girl already has (as a PDF), and turns it into:
+
+- a **roadmap** of topics
+- **simple lessons** in Tamil or English
+- **quizzes** she can type *or speak* answers to
+- a **voice assistant** she can ask anything about her book
+
+Everything runs on **one laptop, fully offline**. One laptop in a school, library or community centre can serve many girls.
+
+<br>
+
+### 👧 Who it is for
+
+| | |
+|---|---|
+| **Learners** | Rural schoolgirls, Classes 6 to 10, including girls returning after a break in schooling |
+| **Barriers removed** | Language (English text, Tamil-speaking learner) · no internet · no tutor · low reading confidence |
+
+<br>
+
+### ✨ Key features
+
+<br>
+
+**📖 Learning**
+
+- 🌐 **Tamil or English**, chosen on the first screen and changeable any time. In Tamil mode the interface, topic names, lessons and quizzes are in Tamil.
+- 📄 **Upload any PDF**, including scanned, picture-only books (read with OCR in Tamil and English).
+- 🗺️ **Roadmap**: the book becomes a clickable learning path, grouped by chapter.
+- 🧒 **Lessons in four parts**: *In one line → Key ideas → Everyday example → Remember.*
+- 🎚️ **Three levels**: Simpler · Normal · More detail.
+- 📌 **Key points quoted from the book**, as whole sentences, so a student or teacher can check the lesson against the source.
+
+<br>
+
+**🗣️ Voice**
+
+- 🎤 **Speak your question**, and KALVI answers only from your book and shows the pages it used.
+- 🔊 **Listen buttons** read lessons, answers and quiz questions aloud.
+- ❓ **The "?" assistant**: say *"take me to the quiz page"*, *"open lesson 3"*, *"dark mode"*, or ask a question.
+
+<br>
+
+**📝 Practice**
+
+- ✅ **Multiple-choice quizzes** (3 questions) with a reason for every wrong answer.
+- ✍️ **Written or spoken answers**, marked 0 / 1 / 2 against the book's own ideal answer, with feedback.
+- 🔁 **Revision list**: topics scored below 60% are flagged to revisit.
+- 🏆 **Completed lessons**: finish a lesson and get its quiz fully right, and it moves to a Completed page with a fresh **5-question recall quiz**.
+
+<br>
+
+**🎨 Comfort and culture**
+
+- 📚 **Subjects**: Maths, Science, Social Science, Tamil, English, Computer, Other, and students can **add their own**.
+- 🌙 Light, dark or system mode · 4 colour themes · text size · speech speed · collapsible sidebar.
+- 📜 **Thirukkural of the day**: tap the small Valluvar at the top right for one kural, its English translation, and the meaning in English and Tamil.
+
+<br>
+
+---
+
+<br>
+
+## 2 · Technology stack and system architecture
+
+<br>
+
+### 🧱 Stack at a glance
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React · Tailwind CSS · Vite (built once, served as static files) |
+| **Backend** | Python · FastAPI · uvicorn |
+| **Language model** | Gemma 3 4B (Q4_K_M, GGUF) served by **llama.cpp** (`llama-server`) |
+| **Speech to text** | faster-whisper (Tamil and English models) |
+| **Text to speech** | Browser speech synthesis with voices already on the computer |
+| **PDF and OCR** | PyMuPDF · Tesseract OCR (Tamil + English) |
+| **Retrieval** | BM25 search over the book (no vector database, no cloud) |
+| **Storage** | Plain JSON files on disk + browser local storage for progress |
+
+<br>
+
+### 🏗️ Architecture
 
 ```
- Browser (React + Tailwind)  ---->  FastAPI backend (port 8000)  ---->  llama-server (llama.cpp, port 8089)
-   - pages, quizzes, voice UI          - PDF reading + OCR                    - Gemma 3 4B (Q4_K_M, GGUF)
-   - records microphone as WAV         - topic detection                      - runs on the CPU
-   - speaks with the OS voices         - BM25 search over the book
-                                       - prompts, caching, quiz checks
-                                       - speech to text (faster-whisper)
-                                          data/  = uploaded books, cached lessons (JSON on disk)
-                                          models/ = Gemma + Whisper (Tamil, English)
+┌──────────────────────┐      ┌─────────────────────────────┐      ┌──────────────────────────┐
+│  Browser (React)     │      │  FastAPI backend  :8000     │      │  llama-server  :8089     │
+│                      │      │                             │      │                          │
+│  • roadmap, lessons  │ ───► │  • PDF reading + OCR        │ ───► │  • Gemma 3 4B (GGUF)     │
+│  • quizzes, progress │      │  • topic and chapter finder │      │  • runs on the CPU       │
+│  • records mic (WAV) │ ◄─── │  • BM25 search in the book  │ ◄─── │  • no GPU needed         │
+│  • speaks with OS    │      │  • prompts, cache, quiz QA  │      │                          │
+│    voices            │      │  • speech to text (Whisper) │      └──────────────────────────┘
+└──────────────────────┘      └──────────────┬──────────────┘
+                                             │
+                                  ┌──────────▼───────────┐
+                                  │  data/    books + cached lessons
+                                  │  models/  Gemma + Whisper
+                                  └──────────────────────┘
 ```
 
-Everything talks over `127.0.0.1`. The built website makes no external requests; the backend only contacts the
-local model server.
+<br>
 
-**Reading a PDF** (`ingest` in `backend/app.py`)
-1. Text is extracted with PyMuPDF. Pages with little text are read with OCR (Tesseract, using the bundled `tessdata`
-   for Tamil and English). If a page has hardly any Tamil, an English-only pass is used to avoid junk.
-2. Page numbers, manuscript line numbers and running headers are removed.
-3. Cover, copyright and contents pages are filtered out so they never become "lessons".
-4. Topics come from real section headings (numbered or known section names for papers, font-size/bold headings
-   for books), else per page.
+> 🔒 Everything talks over `127.0.0.1`. The built website makes **no external requests**, and the backend only contacts the local model server.
 
-**Teaching** (grounded generation, no model training needed)
-- The model only ever sees the text of the chosen topic and a short fixed task. It is told to use only that text.
-- Lessons use a fixed format (one line, key ideas, example, remember), a low temperature and repetition penalties.
-- Lessons, quizzes and translations are cached on disk, so each is generated once.
-- Questions are answered by BM25 retrieval (with 3-letter pieces for Tamil) of the 3 best passages. A Tamil
-  question on an English book is first translated to English for the search.
-- Quizzes are written by the model in a strict format, parsed and validated by code, options are shuffled by the
-  server, and bad output is retried once. Written answers are marked 0, 1 or 2 against the book's ideal answer with
-  feedback.
+<br>
 
-**Voice**
-- Speech to text: faster-whisper on the CPU. Tamil: `bhashascribe-whisper-small-ct2` (Apache-2.0); English:
-  `Systran/faster-whisper-small`. The browser records 16 kHz mono WAV itself, so no extra audio software is needed.
-- Text to speech: the browser's built-in speech synthesis with voices already installed on the computer.
+### 🔄 What happens when a student uses it
 
-## 4. Models and data
+1. **Upload** → the PDF is read, cleaned, split into topics and chapters.
+2. **Open a topic** → only that topic's text goes to the model, with a short fixed task.
+3. **Read and listen** → lesson, key points and a quiz appear; the result is cached.
+4. **Ask by voice** → Whisper turns speech into text, BM25 finds the best 3 passages, Gemma answers from them.
+5. **Progress** is saved in the browser, so the next session continues where she stopped.
 
-| Part | What | Licence |
-| --- | --- | --- |
-| Language model | Gemma 3 4B instruction-tuned, GGUF Q4_K_M (`ggml-org/gemma-3-4b-it-GGUF`) | Gemma terms: https://ai.google.dev/gemma/terms |
-| Speech to text | faster-whisper small (English), BhashaScribe Whisper small CT2 (Tamil) | MIT / Apache-2.0 |
-| OCR | Tesseract with `eng` and `tam` data | Apache-2.0 |
-| PDF reading | PyMuPDF | AGPL-3.0 |
-| Thirukkural | Tamil couplets, G. U. Pope English translation and prose meaning from the open dataset `tk120404/thirukkural` | Apache-2.0 (dataset) |
+<br>
 
-**Why Gemma 3 4B:** we ran the same lessons through Gemma 3 4B and a Tamil-specific 2B model (`compare.bat`). Gemma
-was more accurate in English and its Tamil was readable; the 2B model copied text back or produced nonsense. Gemma is
-used as it is, with no fine-tuning. KALVI's own work is everything around it: OCR, topic detection, retrieval,
-prompting, validation, quiz marking, voice and the learning interface.
+---
 
-**Data:** KALVI does not train on anything. It reads only the PDF the student uploads. Uploaded books and progress
-stay on the laptop (`data/` folder, browser storage). Test material so far: a software-architecture workbook and a
-dental-imaging research paper.
+<br>
 
-## 5. Install and run
+## 3 · GenAI models and components used
 
-### One-time setup (needs internet)
-1. Unzip the folder.
-2. In PowerShell:
+<br>
+
+| Component | Model | Job | Licence |
+|---|---|---|---|
+| 🧠 **Language model** | **Gemma 3 4B instruction-tuned**, GGUF Q4_K_M | Lessons, key-point translation, quizzes, answers, marking, Tamil translation of headings | Gemma terms |
+| 🎙️ **Speech to text (English)** | Systran `faster-whisper-small` | Spoken English questions and answers | MIT |
+| 🎙️ **Speech to text (Tamil)** | BhashaScribe Whisper small (CT2) | Spoken Tamil questions and answers | Apache-2.0 |
+| 👁️ **OCR** | Tesseract (`eng` + `tam`) | Scanned and picture-only pages | Apache-2.0 |
+| 🔎 **Retrieval** | BM25 with 3-letter pieces for Tamil | Finds the passages that answer a question | (our code) |
+
+<br>
+
+### 🤔 Why Gemma 3 4B?
+
+We ran the same lessons through **Gemma 3 4B** and a **Tamil-specific 2B model** (`compare.bat` does this on your own books).
+
+- Gemma was **more accurate in English** and its **Tamil was readable**.
+- The 2B model often copied text back or produced nonsense.
+- 4B at Q4 runs on a normal **16 GB laptop with no GPU**, which is the whole point.
+
+<br>
+
+### 🧩 What is *ours* (and not just "Gemma")
+
+Gemma is used **as released, with no fine-tuning**. KALVI's own work is everything around it:
+
+- OCR pipeline with Tamil / English switching
+- Topic and chapter detection from headings and the contents page
+- Grounded prompting so the model only sees the chosen topic
+- BM25 retrieval, including for Tamil
+- Quiz generation in a strict format, with **code that validates, shuffles and retries**
+- Marking of written and spoken answers
+- Batched, cached Tamil translation of chapter and topic names
+- The full voice interface and the learning UI
+
+<br>
+
+---
+
+<br>
+
+## 4 · Data sources and processing approach
+
+<br>
+
+### 📥 Data sources
+
+| Source | Used for |
+|---|---|
+| **The PDF the student uploads** | The only learning content. KALVI never trains on it. |
+| **Thirukkural dataset** (`tk120404/thirukkural`, Apache-2.0) | Tamil couplets, G. U. Pope's English translation, prose meanings |
+| **Test material so far** | A software-architecture workbook and a dental-imaging research paper |
+
+No student data is collected. No datasets are used to train anything.
+
+<br>
+
+### ⚙️ Processing pipeline
+
+**Step 1 · Read the PDF**
+
+- Text is extracted with PyMuPDF.
+- Pages with little text go through OCR. If a page has almost no Tamil, an English-only pass avoids junk.
+- Page numbers, line numbers and repeated headers are removed.
+
+<br>
+
+**Step 2 · Clean and structure**
+
+- Cover, copyright and contents pages are filtered out so they never become "lessons".
+- Topics come from real headings (numbered sections, font size and bold for books).
+- Chapters come from the book's contents page.
+
+<br>
+
+**Step 3 · Teach (grounded generation)**
+
+- The model sees **only the text of the chosen topic** and a short fixed task.
+- Lessons use a fixed format, a low temperature and repetition penalties.
+- Everything generated is **cached on disk**, so each item is made once.
+
+<br>
+
+**Step 4 · Answer questions**
+
+- BM25 picks the **3 best passages**. A Tamil question on an English book is first translated to English for the search.
+- The answer shows **"From page …"** so it can be checked.
+
+<br>
+
+**Step 5 · Quizzes**
+
+- The model writes questions in a strict format. Code **parses, validates and shuffles** them, and retries once on bad output.
+
+<br>
+
+---
+
+<br>
+
+## 5 · Security, privacy and responsible AI
+
+<br>
+
+### 🔐 Privacy by design
+
+- ✅ **Offline by default**: no account, no tracking, no cloud call in the laptop version.
+- ✅ **Books, lessons and progress stay on the laptop** (`data/` folder and browser storage).
+- ✅ **Voice recordings are processed in memory** and never saved.
+- ✅ **No student personal details are requested**, so there is nothing to leak.
+
+<br>
+
+### 🛡️ Responsible AI
+
+| Principle | How KALVI does it |
+|---|---|
+| **Grounded, not invented** | Lessons and answers use only the uploaded book. If a topic has too little text, KALVI says so instead of making a lesson up. |
+| **Checkable** | Key points quote the book directly, and answers show their source pages. |
+| **Honest about mistakes** | A 4B model can be wrong or write imperfect Tamil. The app and this README say so. |
+| **Safety** | Gemma's built-in safety training applies. KALVI adds no extra filter yet, so a teacher should review output before classroom use. |
+| **Children's data** | Progress lives only in the browser on that laptop. |
+
+<br>
+
+### ⚖️ Licences worth knowing
+
+- **Gemma** has its own terms (https://ai.google.dev/gemma/terms).
+- **PyMuPDF is AGPL-3.0**, which matters if KALVI is ever offered as a hosted service.
+- The Tamil **Thirukkural meanings** are written by the model and should be reviewed by a Tamil teacher.
+
+<br>
+
+### 🌐 The optional online demo
+
+The laptop version is the real product. For a public link, `deploy-online.bat` publishes a free Hugging Face Space that asks Google's hosted Gemma instead of a local model. In that demo, **book text is sent to Google**, so the page warns users to upload only public study material.
+
+<br>
+
+---
+
+<br>
+
+## 6 · Scalability and real-world application
+
+<br>
+
+### 🏫 Where it fits today
+
+- **One laptop per classroom or library.** Students share it, and every book and quiz works offline.
+- **A teacher or NGO uploads the state-board textbooks once**, and every girl gets lessons and quizzes from them.
+- **Catch-up learning** for girls returning after a break, because she can start anywhere and ask anything.
+
+<br>
+
+### 📈 How it grows
+
+| Direction | What it needs |
+|---|---|
+| **More schools** | Copy the folder. No servers and no per-student cost. |
+| **Class use** | A school PC with a GPU or a small local server gives faster answers and a bigger model for the whole class. `start-phone.bat` already serves phones on the same Wi-Fi. |
+| **More languages** | The pipeline is language-neutral. A new Indian language needs a model that handles it, OCR data, a speech model and a word list for the labels. |
+| **Teacher dashboard** | Show class-wide weak topics from the existing quiz scores. |
+| **Better Tamil** | A KALVI-specific adapter trained on lesson and quiz examples. |
+| **On-device phones** | A 1B model running on the phone itself. |
+
+<br>
+
+### 🎯 How we will measure impact
+
+*Not yet measured, so no results are claimed here.* The plan is a short **before / after quiz with a small group of real students**, and a **Tamil teacher's review** of the Tamil lessons.
+
+<br>
+
+---
+
+<br>
+
+## 7 · Install and run
+
+<br>
+
+### 🛠️ One-time setup (needs internet)
+
+1. Download or clone this repository and unzip it.
+2. Open **PowerShell** and run:
    ```
    winget install Python.Python.3.12
    winget install llama.cpp
    ```
-3. Restart the laptop.
-4. Double-click `setup.bat`. It creates a Python environment, downloads Gemma 3 4B (about 2.5 GB, saved as
-   `models\gemma.gguf`) and the two speech models. Wait for "Setup finished". If the download breaks, run it again.
+3. **Restart the laptop.**
+4. Double-click **`setup.bat`**. It creates a Python environment and downloads Gemma 3 4B (about 2.5 GB, saved as `models\gemma.gguf`) and the two speech models.
+5. Wait for **"Setup finished"**. If a download breaks, just run it again.
 
-### Every day (no internet needed)
-1. Double-click `start.bat`. Two black windows open. Keep both open.
-2. The browser opens `http://127.0.0.1:8000`. Choose a language, open Library and upload a PDF.
-3. Close both windows to stop.
+<br>
 
-The sidebar shows a version label (for example "v14"). If you do not see the newest version, an old KALVI is still
-running: close every KALVI window, start again, and press Ctrl+F5.
+### ▶️ Every day (no internet needed)
 
-### Windows Tamil voice (for the Listen buttons)
-Settings > Time & language > Language & region > Tamil > Language options > Speech. In KALVI, Settings > "Voices on
-this computer" shows which voices were found.
+1. Double-click **`start.bat`**. Two black windows open. **Keep both open.**
+2. The browser opens `http://127.0.0.1:8000`.
+3. Choose **Tamil or English**, open **Library**, and upload a PDF.
+4. Close both windows to stop.
 
-## 6. Files in this folder
+<br>
 
-| File | Purpose |
-| --- | --- |
+> 💡 The sidebar shows a version label. If you do not see the newest version, an old KALVI is still running: close every KALVI window, start again and press **Ctrl + F5**.
+
+<br>
+
+### 🔊 Tamil voice for the Listen buttons
+
+Windows: **Settings → Time & language → Language & region → Tamil → Language options → Speech**.
+In KALVI, **Settings → Voices on this computer** shows which voices were found.
+
+<br>
+
+### 📱 Try it on a phone
+
+`start-phone.bat` serves the same site to phones on your Wi-Fi. Open `http://<laptop IP>:8000` (the IP is printed in the window). Reading, quizzes and Listen work. Chrome blocks the microphone on plain http, so for voice input open `chrome://flags`, search *"Insecure origins treated as secure"*, add the address, enable it and restart Chrome. The model still runs on the laptop.
+
+<br>
+
+### ☁️ Online demo (optional)
+
+1. Create a Hugging Face token with **Write** access and a Google AI Studio API key.
+2. Double-click **`deploy-online.bat`** and answer the three questions.
+3. After about 5 minutes the Space is live. Voice input is off online.
+
+Environment variables the server understands: `KALVI_API_KEY` (turns online mode on), `KALVI_API_URL`, `KALVI_API_MODEL` (default `gemma-3-27b-it`), `KALVI_LLM_PORT` (default `8089`).
+
+<br>
+
+---
+
+<br>
+
+## 8 · Repository map
+
+<br>
+
+| Path | Purpose |
+|---|---|
 | `setup.bat` | One-time install of packages and models |
 | `start.bat` | Run KALVI on this laptop, fully offline |
-| `start-phone.bat` | Same, but reachable from a phone on the same Wi-Fi (see below) |
+| `start-phone.bat` | Same, but reachable from phones on the same Wi-Fi |
 | `deploy-online.bat`, `deploy_online.py` | Publish an online demo to Hugging Face Spaces |
-| `switch-model.bat` | Switch between Gemma 3 4B and the Tamil-LM 2B model |
-| `compare.bat`, `compare.py` | Run the same lessons through every model in `models\` and write `compare-report.txt` |
-| `backend/app.py` | The whole server: reading, topics, search, lessons, quizzes, Thirukkural |
+| `switch-model.bat` | Switch between Gemma 3 4B and the Tamil 2B model |
+| `compare.bat`, `compare.py` | Run the same lessons through every model and write `compare-report.txt` |
+| `backend/app.py` | The server: reading, topics, search, lessons, quizzes, Thirukkural |
 | `backend/voice.py` | Speech to text |
 | `backend/kural.json` | The 1330 kurals |
-| `web/src/` | The website source (React). `web/dist/` is the built site, so Node.js is only needed if you edit the source |
-| `tessdata/` | OCR language data |
+| `web/src/` | The website source (React). `web/dist/` is the built site, so **Node.js is only needed if you edit the source** |
+| `tessdata/` | OCR language data (English and Tamil) |
 | `Dockerfile` | Used by the online demo |
 
-## 7. Try it on a phone
+<br>
 
-`start-phone.bat` serves the same site to phones on your Wi-Fi: open `http://<laptop IP>:8000` (the IP is printed in
-the window). Reading, quizzes and Listen work. Chrome blocks the microphone on plain `http`, so for voice input open
-`chrome://flags`, search "Insecure origins treated as secure", add the address, enable it and restart Chrome. The
-model still runs on the laptop; a phone cannot run it by itself.
+---
 
-## 8. Online demo (optional, not offline)
+<br>
 
-The laptop version is the real product. For a public link, `deploy-online.bat` publishes a free Hugging Face Space
-that asks Google's hosted Gemma instead of a local model.
+## 9 · Known limits (honest list)
 
-1. Create a Hugging Face token with Write access and a Google AI Studio API key (https://aistudio.google.com/apikey).
-2. Double-click `deploy-online.bat` and answer the three questions.
-3. After about 5 minutes the Space is live. Voice input is off online. The Library page tells users that the text of
-   uploaded books is sent to Google, so only public study material should be used.
+<br>
 
-Environment variables the server understands: `KALVI_API_KEY` (turns online mode on), `KALVI_API_URL`,
-`KALVI_API_MODEL` (default `gemma-3-27b-it`), `KALVI_LLM_PORT` (default 8089).
+- 🖼️ Diagrams and pictures are **not understood**, only printed words.
+- 🐢 Replies take a few seconds to a minute on a CPU laptop (about 8 to 10 words per second).
+- 🗒️ Picture-only PDFs take a few minutes to read the first time.
+- 🔤 Search matches words, so questions work best with words used in the book.
+- 🎙️ Tamil speech recognition is **not perfect**. Typing is always available.
+- 🈶 Tamil is written by a 4B model, so it can be imperfect. Topic names in Tamil mode are translated in batches the first time a book is opened, then cached.
+- 📏 Not yet measured: learning gain.
 
-## 9. Security, privacy and responsible AI
+<br>
 
-- **Offline by design.** No account, no tracking, no cloud call in the laptop version. Uploaded books, lessons and
-  recordings stay on the laptop. Recordings are processed in memory and not saved.
-- **Grounded answers.** Lessons and answers use only the uploaded book, and "From page ..." shows the source. If
-  the book has too little text on a topic, KALVI says so instead of inventing a lesson.
-- **Honest about mistakes.** A 4B model can still be wrong or write imperfect Tamil. Key points quote the book
-  directly so a student or teacher can check.
-- **Safety.** KALVI uses Gemma as released, so Gemma's built-in safety training applies, but KALVI adds no extra
-  content filter. Add one, and have a teacher review output, before real classroom use.
-- **Children's data.** Progress is stored only in the browser on that laptop. The online demo is for public material
-  only.
-- **Licences.** Gemma has its own terms (linked above). PyMuPDF is AGPL-3.0, which matters if KALVI is ever offered as
-  a hosted service to others.
-- **Thirukkural meanings.** The English translation and meaning are from public sources. The Tamil meaning is written
-  by the model in simple words and should be reviewed by a Tamil teacher.
+---
 
-## 10. Scalability and real-world use
+<br>
 
-- **One laptop per classroom or library.** Students share a laptop; every book and quiz works offline. Teachers can
-  upload the state-board textbooks once.
-- **Wider reach:** the lesson pipeline is language-neutral (the language is a setting plus Tamil/English labels and
-  prompts), so another Indian language needs a model that handles it, OCR data, a speech model and a word list for
-  the labels.
-- **Better hardware:** a laptop with a GPU, or a small server in a school, would give faster answers and allow a
-  bigger model for the whole class on a local network (`start-phone.bat` already serves other devices).
-- **Next steps:** a KALVI-specific adapter trained on lesson and quiz examples; a teacher dashboard showing class
-  weak topics; diagram understanding; a phone version using a 1B model on-device.
+## 10 · Troubleshooting
 
-## 11. Known limits (please read)
+<br>
 
-- Roadmap topics come from page headings and keep the book's own language (Tamil mode translates the names).
-- Diagrams and pictures are not understood, only the printed words.
-- Picture-only PDFs take a few minutes to read the first time.
-- Search matches words, so questions work best with words used in the book.
-- Replies take a few seconds to a minute on a CPU laptop (about 8 to 10 words per second).
-- Speech recognition in Tamil is not perfect, so spoken questions can be misheard. Typing is always available.
-- Not yet measured: learning gain. The submission plan is a short before/after quiz with a small group of real
-  students, and a Tamil teacher's review of the Tamil lessons. No results are claimed here.
+| Problem | Fix |
+|---|---|
+| Red **"model is not running"** | Wait a minute and read the model window for errors. |
+| `start.bat` closes straight away | Open Command Prompt in the folder and run it there to see the error. |
+| `py is not recognized` | Restart the laptop after installing Python. |
+| Port 8000 or 8089 busy | Close all KALVI windows and try again. |
+| Old look after an update | Close every KALVI window, start again, press **Ctrl + F5**. |
+| **"Failed to fetch"** when uploading | The server window closed or crashed. Run `start.bat` again and use only `http://127.0.0.1:8000`. |
 
-## 12. If something goes wrong
+<br>
 
-- Red "model is not running" message: wait a minute and read the model window for errors.
-- `start.bat` closes straight away: open Command Prompt in the folder and run it there to see the error.
-- "py is not recognized": restart the laptop after installing Python.
-- Port 8000 or 8089 busy: close all KALVI windows and try again.
-- Old look after an update: close every KALVI window, start again, press Ctrl+F5.
+---
 
-## 13. Credits
+<br>
 
-Gemma 3 by Google. faster-whisper (SYSTRAN). BhashaScribe Tamil Whisper (CT2 conversion). Tesseract OCR. PyMuPDF.
-llama.cpp. Thirukkural data: tk120404/thirukkural; English verse translation by G. U. Pope. React, Tailwind CSS, FastAPI.
+## 11 · Credits
+
+<br>
+
+Gemma 3 by Google · faster-whisper (SYSTRAN) · BhashaScribe Tamil Whisper (CT2 conversion) · Tesseract OCR · PyMuPDF · llama.cpp · Thirukkural data from `tk120404/thirukkural`, English verse translation by G. U. Pope · React · Tailwind CSS · FastAPI
+
+<br>
+
+<div align="center">
+
+**KALVI · கல்வி**
+
+*Every girl deserves a teacher who is always there.*
+
+</div>
