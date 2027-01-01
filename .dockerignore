@@ -1,6 +1,0 @@
-models
-.venv
-web/node_modules
-data
-*.zip
-compare-report.txt

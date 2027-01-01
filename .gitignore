@@ -2,3 +2,12 @@ models/
 .venv/
 tessdata/
 data/
+start-phone.bat
+compare.bat
+compare.py
+switch-model.bat
+deploy-online.bat
+deploy_online.py
+Dockerfile
+.dockerignore
+compare-report.txt
